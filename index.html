@@ -8,7 +8,7 @@
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body { background: #11161d; color: #eef3f8; font-family: system-ui, sans-serif; overflow: hidden; }
     #hud {
-      position: fixed; top: 14px; left: 14px; min-width: 270px;
+      position: fixed; top: 14px; left: 14px; min-width: 280px;
       background: rgba(15, 23, 34, 0.88); border: 1px solid rgba(255,255,255,0.14);
       border-radius: 10px; padding: 12px 14px; font-size: 13px; line-height: 1.5; z-index: 10;
     }
@@ -17,7 +17,7 @@
       width: 100%; margin-top: 8px; padding: 6px 8px; border-radius: 6px;
       border: 1px solid rgba(255,255,255,0.2); background: #1e293b; color: #f8fafc; cursor: pointer;
     }
-    #status { margin-top: 6px; font-size: 12px; color: #fde047; }
+    #status { margin-top: 6px; font-size: 12px; color: #fde047; word-break: break-word; }
   </style>
 </head>
 <body>
@@ -43,17 +43,72 @@
     import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
     const GARAGE = [
-      { name: 'Cobalt (models/cobalt.glb)', paths: ['./models/cobalt.glb', './Models/GLB format/sedan.glb'], maxSpd: 30, accel: 16 },
-      { name: 'Sedan (sedan.glb)', paths: ['./Models/GLB format/sedan.glb'], maxSpd: 30, accel: 16 },
-      { name: 'Sedan Sports (sedan-sports.glb)', paths: ['./Models/GLB format/sedan-sports.glb'], maxSpd: 38, accel: 22 },
-      { name: 'Hatchback Sports (hatchback-sports.glb)', paths: ['./Models/GLB format/hatchback-sports.glb'], maxSpd: 34, accel: 19 },
-      { name: 'Taxi (taxi.glb)', paths: ['./Models/GLB format/taxi.glb'], maxSpd: 31, accel: 17 },
-      { name: 'Damas / Van (van.glb)', paths: ['./Models/GLB format/van.glb'], maxSpd: 22, accel: 12 },
-      { name: 'SUV (suv.glb)', paths: ['./Models/GLB format/suv.glb'], maxSpd: 33, accel: 18 },
-      { name: 'SUV Luxury (suv-luxury.glb)', paths: ['./Models/GLB format/suv-luxury.glb'], maxSpd: 36, accel: 20 },
-      { name: 'Police (police.glb)', paths: ['./Models/GLB format/police.glb'], maxSpd: 37, accel: 21 },
-      { name: 'Ambulance (ambulance.glb)', paths: ['./Models/GLB format/ambulance.glb'], maxSpd: 29, accel: 15 },
-      { name: 'Firetruck (firetruck.glb)', paths: ['./Models/GLB format/firetruck.glb'], maxSpd: 25, accel: 12 }
+      {
+        name: 'SUV Luxury (suv-luxury.glb)',
+        paths: ['./suv-luxury.glb', './models/suv-luxury.glb', './Models/GLB format/suv-luxury.glb'],
+        maxSpd: 36,
+        accel: 20
+      },
+      {
+        name: 'Cobalt (models/cobalt.glb)',
+        paths: ['./models/cobalt.glb', './cobalt.glb', './Models/GLB format/sedan.glb', './sedan.glb'],
+        maxSpd: 30,
+        accel: 16
+      },
+      {
+        name: 'Sedan (sedan.glb)',
+        paths: ['./sedan.glb', './models/sedan.glb', './Models/GLB format/sedan.glb'],
+        maxSpd: 30,
+        accel: 16
+      },
+      {
+        name: 'Sedan Sports (sedan-sports.glb)',
+        paths: ['./sedan-sports.glb', './models/sedan-sports.glb', './Models/GLB format/sedan-sports.glb'],
+        maxSpd: 38,
+        accel: 22
+      },
+      {
+        name: 'Hatchback Sports (hatchback-sports.glb)',
+        paths: ['./hatchback-sports.glb', './models/hatchback-sports.glb', './Models/GLB format/hatchback-sports.glb'],
+        maxSpd: 34,
+        accel: 19
+      },
+      {
+        name: 'Taxi (taxi.glb)',
+        paths: ['./taxi.glb', './models/taxi.glb', './Models/GLB format/taxi.glb'],
+        maxSpd: 31,
+        accel: 17
+      },
+      {
+        name: 'Damas / Van (van.glb)',
+        paths: ['./van.glb', './models/van.glb', './Models/GLB format/van.glb'],
+        maxSpd: 22,
+        accel: 12
+      },
+      {
+        name: 'SUV (suv.glb)',
+        paths: ['./suv.glb', './models/suv.glb', './Models/GLB format/suv.glb'],
+        maxSpd: 33,
+        accel: 18
+      },
+      {
+        name: 'Police (police.glb)',
+        paths: ['./police.glb', './models/police.glb', './Models/GLB format/police.glb'],
+        maxSpd: 37,
+        accel: 21
+      },
+      {
+        name: 'Ambulance (ambulance.glb)',
+        paths: ['./ambulance.glb', './models/ambulance.glb', './Models/GLB format/ambulance.glb'],
+        maxSpd: 29,
+        accel: 15
+      },
+      {
+        name: 'Firetruck (firetruck.glb)',
+        paths: ['./firetruck.glb', './models/firetruck.glb', './Models/GLB format/firetruck.glb'],
+        maxSpd: 25,
+        accel: 12
+      }
     ];
 
     const selectEl = document.getElementById('carSelect');
@@ -76,8 +131,8 @@
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     document.body.appendChild(renderer.domElement);
 
-    scene.add(new THREE.HemisphereLight(0xffffff, 0x4b5563, 1.25));
-    const sun = new THREE.DirectionalLight(0xfff7ed, 1.4);
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x4b5563, 1.3));
+    const sun = new THREE.DirectionalLight(0xfff7ed, 1.5);
     sun.position.set(25, 40, 15);
     scene.add(sun);
 
@@ -130,19 +185,23 @@
         url,
         (gltf) => {
           if (token !== loadToken) return;
+          while (car.children.length > 0) car.remove(car.children[0]);
+
           const model = gltf.scene;
           const box = new THREE.Box3().setFromObject(model);
           const size = new THREE.Vector3();
           box.getSize(size);
-          if (size.z > 0.01) {
+          const maxDim = Math.max(size.x, size.y, size.z);
+          if (maxDim > 0.01) {
             const targetLen = 4.4;
-            const factor = targetLen / size.z;
-            if (factor < 0.25 || factor > 4) model.scale.setScalar(factor);
+            const factor = targetLen / (size.z > 0.01 ? size.z : maxDim);
+            if (factor < 0.35 || factor > 3.5) model.scale.setScalar(factor);
           }
           box.setFromObject(model);
           model.position.y -= box.min.y;
           model.rotation.y = Math.PI;
           car.add(model);
+
           statusEl.textContent = `Yuklandi: ${url}`;
           statusEl.style.color = '#4ade80';
         },
