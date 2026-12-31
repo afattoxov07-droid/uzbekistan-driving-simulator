@@ -3,40 +3,17 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>UzbekistanDriving — Haqiqiy 3D Model (GLB)</title>
+  <title>UzbekistanDriving — 3D Model</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      background: #11161d;
-      color: #eef3f8;
-      font-family: system-ui, -apple-system, sans-serif;
-      overflow: hidden;
-    }
+    body { background: #11161d; color: #eef3f8; font-family: system-ui, sans-serif; overflow: hidden; }
     #hud {
-      position: fixed;
-      top: 14px;
-      left: 14px;
-      background: rgba(15, 23, 34, 0.85);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      border-radius: 10px;
-      padding: 12px 14px;
-      font-size: 13px;
-      line-height: 1.5;
-      z-index: 10;
-      min-width: 260px;
+      position: fixed; top: 14px; left: 14px;
+      background: rgba(15, 23, 34, 0.85); border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 10px; padding: 12px 14px; font-size: 13px; line-height: 1.5; z-index: 10;
     }
     #hud strong { color: #67e8f9; }
     #status { margin-top: 6px; font-size: 12px; color: #fde047; }
-    #fallback {
-      display: none;
-      max-width: 520px;
-      margin: 48px auto;
-      padding: 20px;
-      border-radius: 12px;
-      background: #1c2430;
-      border: 1px solid #334155;
-      line-height: 1.6;
-    }
   </style>
 </head>
 <body>
@@ -44,165 +21,117 @@
     <div><strong>UzbekistanDriving</strong></div>
     <div>Tezlik: <span id="speed">0</span> km/soat</div>
     <div>Kamera: <span id="camMode">Orqadan</span></div>
-    <div>Boshqaruv: <strong>W/S</strong> gaz/tormoz, <strong>A/D</strong> rul, <strong>C</strong> kamera, <strong>R</strong> qayta</div>
-    <div id="status">3D model yuklanmoqda...</div>
+    <div>Boshqaruv: <strong>W/S</strong>, <strong>A/D</strong>, <strong>C</strong>, <strong>R</strong></div>
+    <div id="status">GLTFLoader yuklanmoqda...</div>
   </div>
 
-  <div id="fallback">
-    <h3>CDN yuklanmadi</h3>
-    <p>Three.js yoki GLTFLoader yuklanmadi. Internet biroz yaxshilanganda sahifani yangilang.</p>
-  </div>
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+      "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+    }
+  }
+  </script>
+  <script type="module">
+    import * as THREE from 'three';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
-  <script src="https://unpkg.com/three@0.160.0/build/three.min.js"
-          onerror="document.getElementById('fallback').style.display='block';"></script>
-  <script src="https://unpkg.com/three@0.160.0/examples/js/loaders/GLTFLoader.js"></script>
-  <script>
-    if (typeof THREE !== 'undefined') {
-      const statusEl = document.getElementById('status');
+    const statusEl = document.getElementById('status');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x8fb3d9);
+    scene.fog = new THREE.Fog(0x8fb3d9, 45, 160);
 
-      const scene = new THREE.Scene();
-      scene.background = new THREE.Color(0x8fb3d9);
-      scene.fog = new THREE.Fog(0x8fb3d9, 45, 160);
+    const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.2, 240);
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'low-power' });
+    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.25));
+    renderer.setSize(innerWidth, innerHeight);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    document.body.appendChild(renderer.domElement);
 
-      const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.2, 240);
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x4b5563, 1.2));
+    const sun = new THREE.DirectionalLight(0xfff7ed, 1.4);
+    sun.position.set(25, 40, 15);
+    scene.add(sun);
 
-      const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'low-power' });
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
-      renderer.setSize(window.innerWidth, window.innerHeight);
-      renderer.outputColorSpace = THREE.SRGBColorSpace;
-      document.body.appendChild(renderer.domElement);
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(240, 240), new THREE.MeshStandardMaterial({ color: 0x4b6b43 }));
+    ground.rotation.x = -Math.PI / 2;
+    scene.add(ground);
 
-      // Haqiqiyroq yorug'lik (metall va oynalar yaltirashi uchun)
-      scene.add(new THREE.HemisphereLight(0xffffff, 0x4b5563, 1.2));
-      const sun = new THREE.DirectionalLight(0xfff7ed, 1.4);
-      sun.position.set(25, 40, 15);
-      scene.add(sun);
+    const road = new THREE.Mesh(new THREE.PlaneGeometry(11, 220), new THREE.MeshStandardMaterial({ color: 0x2b303a }));
+    road.rotation.x = -Math.PI / 2;
+    road.position.y = 0.01;
+    scene.add(road);
 
-      // Yer va yo'l
-      const ground = new THREE.Mesh(
-        new THREE.PlaneGeometry(240, 240),
-        new THREE.MeshStandardMaterial({ color: 0x4b6b43, roughness: 0.9 })
-      );
-      ground.rotation.x = -Math.PI / 2;
-      scene.add(ground);
+    const lineMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc });
+    for (let z = -100; z <= 100; z += 8) {
+      const dash = new THREE.Mesh(new THREE.PlaneGeometry(0.18, 4), lineMat);
+      dash.rotation.x = -Math.PI / 2;
+      dash.position.set(0, 0.03, z);
+      scene.add(dash);
+    }
 
-      const roadMat = new THREE.MeshStandardMaterial({ color: 0x2b303a, roughness: 0.8 });
-      const roadZ = new THREE.Mesh(new THREE.PlaneGeometry(11, 220), roadMat);
-      roadZ.rotation.x = -Math.PI / 2;
-      roadZ.position.y = 0.01;
-      scene.add(roadZ);
+    const car = new THREE.Group();
+    car.position.set(2.6, 0, 35);
+    scene.add(car);
 
-      const lineMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc });
-      for (let z = -100; z <= 100; z += 8) {
-        const dash = new THREE.Mesh(new THREE.PlaneGeometry(0.18, 4), lineMat);
-        dash.rotation.x = -Math.PI / 2;
-        dash.position.set(0, 0.03, z);
-        scene.add(dash);
-      }
+    function buildFallbackCar() {
+      const body = new THREE.Mesh(new THREE.BoxGeometry(1.73, 0.6, 4.48), new THREE.MeshStandardMaterial({ color: 0xe2e8f0 }));
+      body.position.y = 0.69;
+      car.add(body);
+      const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.52, 2.0), new THREE.MeshStandardMaterial({ color: 0x0f172a }));
+      cabin.position.set(0, 1.25, -0.2);
+      car.add(cabin);
+    }
 
-      // Mashina guruhi
-      const car = new THREE.Group();
-      car.position.set(2.6, 0, 35);
-      scene.add(car);
-
-      // Zaxira (vaqtinchalik) model — .glb topilmasa ishlaydi
-      function buildFallbackCar() {
-        const body = new THREE.Mesh(
-          new THREE.BoxGeometry(1.73, 0.6, 4.48),
-          new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.4, roughness: 0.3 })
-        );
-        body.position.y = 0.69;
-        car.add(body);
-
-        const cabin = new THREE.Mesh(
-          new THREE.BoxGeometry(1.5, 0.52, 2.0),
-          new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.1 })
-        );
-        cabin.position.set(0, 1.25, -0.2);
-        car.add(cabin);
-      }
-
-      // Haqiqiy GLB modelni yuklash
-      if (typeof THREE.GLTFLoader !== 'undefined') {
-        const loader = new THREE.GLTFLoader();
-        loader.load(
-          'models/cobalt.glb', // <--- Haqiqiy 3D model faylingiz yo'li
-          (gltf) => {
-            const model = gltf.scene;
-            model.scale.set(1, 1, 1);      // Agar kichik/katta chiqsa o'zgartirasiz
-            model.rotation.y = Math.PI;    // Oldi yo'lga qarab turishi uchun
-            car.add(model);
-            statusEl.textContent = 'Haqiqiy 3D model ulandi!';
-            statusEl.style.color = '#4ade80';
-          },
-          undefined,
-          () => {
-            statusEl.textContent = 'models/cobalt.glb topilmadi — zaxira maket ishlayapti';
-            buildFallbackCar();
-          }
-        );
-      } else {
-        statusEl.textContent = 'GLTFLoader yuklanmadi — zaxira maket ishlayapti';
+    const loader = new GLTFLoader();
+    loader.load(
+      './models/cobalt.glb',
+      (gltf) => {
+        const model = gltf.scene;
+        model.rotation.y = Math.PI;
+        car.add(model);
+        statusEl.textContent = 'cobalt.glb yuklandi!';
+        statusEl.style.color = '#4ade80';
+      },
+      undefined,
+      () => {
+        statusEl.textContent = 'models/cobalt.glb topilmadi — zaxira maket';
         buildFallbackCar();
       }
+    );
 
-      // Boshqaruv
-      const keys = {};
-      let camTop = false;
-      let speed = 0;
+    const keys = {};
+    let camTop = false, speed = 0;
+    addEventListener('keydown', (e) => {
+      const k = e.key.toLowerCase();
+      keys[k] = true;
+      if (k === 'c') { camTop = !camTop; document.getElementById('camMode').textContent = camTop ? 'Yuqoridan' : 'Orqadan'; }
+      if (k === 'r') { car.position.set(2.6, 0, 35); car.rotation.set(0, 0, 0); speed = 0; }
+    });
+    addEventListener('keyup', (e) => { keys[e.key.toLowerCase()] = false; });
 
-      window.addEventListener('keydown', (e) => {
-        const k = e.key.toLowerCase();
-        keys[k] = true;
-        if (k === 'c') {
-          camTop = !camTop;
-          document.getElementById('camMode').textContent = camTop ? 'Yuqoridan' : 'Orqadan';
-        }
-        if (k === 'r') {
-          car.position.set(2.6, 0, 35);
-          car.rotation.set(0, 0, 0);
-          speed = 0;
-        }
-      });
-      window.addEventListener('keyup', (e) => { keys[e.key.toLowerCase()] = false; });
-
-      const clock = new THREE.Clock();
-      function animate() {
-        requestAnimationFrame(animate);
-        const dt = Math.min(clock.getDelta(), 0.05);
-
-        const throttle = (keys['w'] || keys['arrowup'] ? 1 : 0) - (keys['s'] || keys['arrowdown'] ? 1 : 0);
-        const steer = (keys['a'] || keys['arrowleft'] ? 1 : 0) - (keys['d'] || keys['arrowright'] ? 1 : 0);
-
-        speed += throttle * 16 * dt;
-        speed *= Math.pow(0.35, dt);
-        speed = Math.max(-10, Math.min(30, speed));
-
-        if (Math.abs(speed) > 0.25) {
-          const dirSign = speed >= 0 ? 1 : -1;
-          car.rotation.y += steer * 1.65 * dirSign * dt;
-        }
-        car.translateZ(-speed * dt);
-
-        const offset = camTop
-          ? new THREE.Vector3(0, 22, 0.01)
-          : new THREE.Vector3(0, 3.2, 7.2);
-        const desiredPos = car.localToWorld(offset.clone());
-        camera.position.lerp(desiredPos, 1 - Math.exp(-8 * dt));
-        camera.lookAt(car.position.x, 1.1, car.position.z);
-
-        document.getElementById('speed').textContent = Math.round(Math.abs(speed) * 3.6);
-        renderer.render(scene, camera);
-      }
-
-      window.addEventListener('resize', () => {
-        camera.aspect = window.innerWidth / window.innerHeight;
-        camera.updateProjectionMatrix();
-        renderer.setSize(window.innerWidth, window.innerHeight);
-      });
-
-      animate();
+    const clock = new THREE.Clock();
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+      const throttle = (keys['w'] || keys['arrowup'] ? 1 : 0) - (keys['s'] || keys['arrowdown'] ? 1 : 0);
+      const steer = (keys['a'] || keys['arrowleft'] ? 1 : 0) - (keys['d'] || keys['arrowright'] ? 1 : 0);
+      speed = Math.max(-10, Math.min(30, (speed + throttle * 16 * dt) * Math.pow(0.35, dt)));
+      if (Math.abs(speed) > 0.25) car.rotation.y += steer * 1.65 * (speed >= 0 ? 1 : -1) * dt;
+      car.translateZ(-speed * dt);
+      const offset = camTop ? new THREE.Vector3(0, 22, 0.01) : new THREE.Vector3(0, 3.2, 7.2);
+      camera.position.lerp(car.localToWorld(offset.clone()), 1 - Math.exp(-8 * dt));
+      camera.lookAt(car.position.x, 1.1, car.position.z);
+      document.getElementById('speed').textContent = Math.round(Math.abs(speed) * 3.6);
+      renderer.render(scene, camera);
     }
+    addEventListener('resize', () => {
+      camera.aspect = innerWidth / innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(innerWidth, innerHeight);
+    });
+    animate();
   </script>
 </body>
 </html>
