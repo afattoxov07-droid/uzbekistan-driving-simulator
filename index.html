@@ -3,16 +3,20 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>UzbekistanDriving — 3D Model</title>
+  <title>UzbekistanDriving — Kenney GLB Mashinalar</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body { background: #11161d; color: #eef3f8; font-family: system-ui, sans-serif; overflow: hidden; }
     #hud {
-      position: fixed; top: 14px; left: 14px;
-      background: rgba(15, 23, 34, 0.85); border: 1px solid rgba(255,255,255,0.14);
+      position: fixed; top: 14px; left: 14px; min-width: 270px;
+      background: rgba(15, 23, 34, 0.88); border: 1px solid rgba(255,255,255,0.14);
       border-radius: 10px; padding: 12px 14px; font-size: 13px; line-height: 1.5; z-index: 10;
     }
     #hud strong { color: #67e8f9; }
+    #carSelect {
+      width: 100%; margin-top: 8px; padding: 6px 8px; border-radius: 6px;
+      border: 1px solid rgba(255,255,255,0.2); background: #1e293b; color: #f8fafc; cursor: pointer;
+    }
     #status { margin-top: 6px; font-size: 12px; color: #fde047; }
   </style>
 </head>
@@ -21,8 +25,9 @@
     <div><strong>UzbekistanDriving</strong></div>
     <div>Tezlik: <span id="speed">0</span> km/soat</div>
     <div>Kamera: <span id="camMode">Orqadan</span></div>
-    <div>Boshqaruv: <strong>W/S</strong>, <strong>A/D</strong>, <strong>C</strong>, <strong>R</strong></div>
-    <div id="status">GLTFLoader yuklanmoqda...</div>
+    <div>Boshqaruv: <strong>W/S</strong>, <strong>A/D</strong>, <strong>C</strong>, <strong>M</strong>, <strong>R</strong></div>
+    <select id="carSelect" aria-label="Mashinani tanlash"></select>
+    <div id="status">GLB model yuklanmoqda...</div>
   </div>
 
   <script type="importmap">
@@ -37,6 +42,28 @@
     import * as THREE from 'three';
     import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
+    const GARAGE = [
+      { name: 'Cobalt (models/cobalt.glb)', paths: ['./models/cobalt.glb', './Models/GLB format/sedan.glb'], maxSpd: 30, accel: 16 },
+      { name: 'Sedan (sedan.glb)', paths: ['./Models/GLB format/sedan.glb'], maxSpd: 30, accel: 16 },
+      { name: 'Sedan Sports (sedan-sports.glb)', paths: ['./Models/GLB format/sedan-sports.glb'], maxSpd: 38, accel: 22 },
+      { name: 'Hatchback Sports (hatchback-sports.glb)', paths: ['./Models/GLB format/hatchback-sports.glb'], maxSpd: 34, accel: 19 },
+      { name: 'Taxi (taxi.glb)', paths: ['./Models/GLB format/taxi.glb'], maxSpd: 31, accel: 17 },
+      { name: 'Damas / Van (van.glb)', paths: ['./Models/GLB format/van.glb'], maxSpd: 22, accel: 12 },
+      { name: 'SUV (suv.glb)', paths: ['./Models/GLB format/suv.glb'], maxSpd: 33, accel: 18 },
+      { name: 'SUV Luxury (suv-luxury.glb)', paths: ['./Models/GLB format/suv-luxury.glb'], maxSpd: 36, accel: 20 },
+      { name: 'Police (police.glb)', paths: ['./Models/GLB format/police.glb'], maxSpd: 37, accel: 21 },
+      { name: 'Ambulance (ambulance.glb)', paths: ['./Models/GLB format/ambulance.glb'], maxSpd: 29, accel: 15 },
+      { name: 'Firetruck (firetruck.glb)', paths: ['./Models/GLB format/firetruck.glb'], maxSpd: 25, accel: 12 }
+    ];
+
+    const selectEl = document.getElementById('carSelect');
+    GARAGE.forEach((item, i) => {
+      const opt = document.createElement('option');
+      opt.value = i;
+      opt.textContent = item.name;
+      selectEl.appendChild(opt);
+    });
+
     const statusEl = document.getElementById('status');
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x8fb3d9);
@@ -49,7 +76,7 @@
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     document.body.appendChild(renderer.domElement);
 
-    scene.add(new THREE.HemisphereLight(0xffffff, 0x4b5563, 1.2));
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x4b5563, 1.25));
     const sun = new THREE.DirectionalLight(0xfff7ed, 1.4);
     sun.position.set(25, 40, 15);
     scene.add(sun);
@@ -75,6 +102,11 @@
     car.position.set(2.6, 0, 35);
     scene.add(car);
 
+    const loader = new GLTFLoader();
+    let currentIdx = 0;
+    let currentSpec = GARAGE[0];
+    let loadToken = 0;
+
     function buildFallbackCar() {
       const body = new THREE.Mesh(new THREE.BoxGeometry(1.73, 0.6, 4.48), new THREE.MeshStandardMaterial({ color: 0xe2e8f0 }));
       body.position.y = 0.69;
@@ -84,22 +116,54 @@
       car.add(cabin);
     }
 
-    const loader = new GLTFLoader();
-    loader.load(
-      './models/cobalt.glb',
-      (gltf) => {
-        const model = gltf.scene;
-        model.rotation.y = Math.PI;
-        car.add(model);
-        statusEl.textContent = 'cobalt.glb yuklandi!';
-        statusEl.style.color = '#4ade80';
-      },
-      undefined,
-      () => {
-        statusEl.textContent = 'models/cobalt.glb topilmadi — zaxira maket';
+    function tryLoadPaths(paths, pathIdx, token, label) {
+      if (token !== loadToken) return;
+      if (pathIdx >= paths.length) {
+        statusEl.textContent = `${label} topilmadi — zaxira maket`;
+        statusEl.style.color = '#fde047';
         buildFallbackCar();
+        return;
       }
-    );
+
+      const url = paths[pathIdx];
+      loader.load(
+        url,
+        (gltf) => {
+          if (token !== loadToken) return;
+          const model = gltf.scene;
+          const box = new THREE.Box3().setFromObject(model);
+          const size = new THREE.Vector3();
+          box.getSize(size);
+          if (size.z > 0.01) {
+            const targetLen = 4.4;
+            const factor = targetLen / size.z;
+            if (factor < 0.25 || factor > 4) model.scale.setScalar(factor);
+          }
+          box.setFromObject(model);
+          model.position.y -= box.min.y;
+          model.rotation.y = Math.PI;
+          car.add(model);
+          statusEl.textContent = `Yuklandi: ${url}`;
+          statusEl.style.color = '#4ade80';
+        },
+        undefined,
+        () => tryLoadPaths(paths, pathIdx + 1, token, label)
+      );
+    }
+
+    function selectCar(idx) {
+      currentIdx = (idx + GARAGE.length) % GARAGE.length;
+      currentSpec = GARAGE[currentIdx];
+      selectEl.value = currentIdx;
+      while (car.children.length > 0) car.remove(car.children[0]);
+      statusEl.textContent = 'Yuklanmoqda...';
+      statusEl.style.color = '#fde047';
+      const token = ++loadToken;
+      tryLoadPaths(currentSpec.paths, 0, token, currentSpec.name);
+    }
+
+    selectEl.addEventListener('change', (e) => selectCar(Number(e.target.value)));
+    selectCar(0);
 
     const keys = {};
     let camTop = false, speed = 0;
@@ -107,6 +171,7 @@
       const k = e.key.toLowerCase();
       keys[k] = true;
       if (k === 'c') { camTop = !camTop; document.getElementById('camMode').textContent = camTop ? 'Yuqoridan' : 'Orqadan'; }
+      if (k === 'm') selectCar(currentIdx + 1);
       if (k === 'r') { car.position.set(2.6, 0, 35); car.rotation.set(0, 0, 0); speed = 0; }
     });
     addEventListener('keyup', (e) => { keys[e.key.toLowerCase()] = false; });
@@ -117,7 +182,7 @@
       const dt = Math.min(clock.getDelta(), 0.05);
       const throttle = (keys['w'] || keys['arrowup'] ? 1 : 0) - (keys['s'] || keys['arrowdown'] ? 1 : 0);
       const steer = (keys['a'] || keys['arrowleft'] ? 1 : 0) - (keys['d'] || keys['arrowright'] ? 1 : 0);
-      speed = Math.max(-10, Math.min(30, (speed + throttle * 16 * dt) * Math.pow(0.35, dt)));
+      speed = Math.max(-10, Math.min(currentSpec.maxSpd, (speed + throttle * currentSpec.accel * dt) * Math.pow(0.35, dt)));
       if (Math.abs(speed) > 0.25) car.rotation.y += steer * 1.65 * (speed >= 0 ? 1 : -1) * dt;
       car.translateZ(-speed * dt);
       const offset = camTop ? new THREE.Vector3(0, 22, 0.01) : new THREE.Vector3(0, 3.2, 7.2);
